@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DrawBoard — Draw Data to CSV</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app {
+      max-width: 1220px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    h1 {
+      margin: 0 0 4px 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      margin: 0 0 14px 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 14px 0 8px 0;
+    }
+
+    .section-title:first-of-type {
+      margin-top: 0;
+    }
+
+    .class-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .class-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      background: #fff;
+      transition: border-color 0.12s, background 0.12s;
+    }
+
+    .class-item.active {
+      border-color: var(--text);
+      background: #f1f5f9;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .class-name-input {
+      border: none;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      width: 100%;
+      outline: none;
+    }
+
+    .class-count {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    button:hover {
+      background: #f1f5f9;
+    }
+
+    button.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    button.primary:hover {
+      background: var(--primary-hover);
+    }
+
+    button.success {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+    }
+
+    button.danger {
+      color: var(--danger);
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+    }
+
+    .slider-row label {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+    }
+
+    .axis-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .field span {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 11px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .actions .full {
+      grid-column: 1 / -1;
+    }
+
+    .board-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .board-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .coords-pill {
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 999px;
+      color: var(--text);
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 380px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #ffffff;
+      user-select: none;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .csv-preview {
+      margin: 0;
+      padding: 10px 12px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      max-height: 190px;
+      overflow: auto;
+      white-space: pre;
+    }
+
+    .status {
+      font-size: 12px;
+      color: var(--success);
+      min-height: 16px;
+      margin-top: 6px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="card">
+      <h1>DrawBoard</h1>
+      <p class="subtitle">Draw points or curves on the board and export directly to CSV.</p>
+
+      <div class="section-title">Classes / Labels</div>
+      <div class="class-list" id="classList"></div>
+      <button id="addClassBtn" style="width:100%; margin-top:8px;">+ Add Class</button>
+
+      <div class="section-title">Draw Mode</div>
+      <div class="mode-grid" id="modeButtons">
+        <button data-mode="brush" class="active">Brush</button>
+        <button data-mode="point">Single Point</button>
+        <button data-mode="curve">Curve</button>
+        <button data-mode="erase">Eraser</button>
+      </div>
+
+      <div class="section-title">Brush Settings</div>
+      <div class="slider-row">
+        <label>Radius (px) <span id="radiusVal">22</span></label>
+        <input type="range" id="radiusSlider" min="4" max="70" value="22" />
+      </div>
+      <div class="slider-row">
+        <label>Points per stroke step <span id="densityVal">4</span></label>
+        <input type="range" id="densitySlider" min="1" max="12" value="4" />
+      </div>
+
+      <div class="section-title">Axes &amp; Columns</div>
+      <div class="axis-grid">
+        <label class="field">
+          <span>X Column</span>
+          <input type="text" id="xLabelInput" value="x" />
+        </label>
+        <label class="field">
+          <span>Y Column</span>
+          <input type="text" id="yLabelInput" value="y" />
+        </label>
+        <label class="field">
+          <span>X Min</span>
+          <input type="number" id="xMinInput" value="0" step="any" />
+        </label>
+        <label class="field">
+          <span>X Max</span>
+          <input type="number" id="xMaxInput" value="100" step="any" />
+        </label>
+        <label class="field">
+          <span>Y Min</span>
+          <input type="number" id="yMinInput" value="0" step="any" />
+        </label>
+        <label class="field">
+          <span>Y Max</span>
+          <input type="number" id="yMaxInput" value="100" step="any" />
+        </label>
+      </div>
+
+      <div class="actions">
+        <button id="undoBtn">Undo</button>
+        <button id="clearBtn" class="danger">Clear</button>
+        <button id="copyCsvBtn">Copy CSV</button>
+        <button id="downloadCsvBtn" class="primary">Download CSV</button>
+        <button id="saveServerBtn" class="success full" style="display:none;">Save CSV to Workspace</button>
+      </div>
+      <div class="status" id="statusMsg"></div>
+    </aside>
+
+    <main class="board-wrap">
+      <div class="card">
+        <div class="board-header">
+          <div>
+            <strong>2D Data Canvas</strong>
+            <span style="font-size:12px; color:var(--muted); margin-left:8px;" id="totalCount">0 points</span>
+          </div>
+          <div class="coords-pill" id="coordsReadout">x: — , y: —</div>
+        </div>
+        <div class="canvas-container" style="margin-top:10px;">
+          <canvas id="boardCanvas"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="board-header" style="margin-bottom:8px;">
+          <strong>CSV Preview</strong>
+          <span style="font-size:12px; color:var(--muted);">Showing latest rows</span>
+        </div>
+        <pre class="csv-preview" id="csvPreview"></pre>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const PALETTE = ["#2563eb", "#16a34a", "#ea580c", "#9333ea", "#dc2626", "#0891b2", "#ca8a04", "#db2777"];
+    const PAD = { left: 56, right: 20, top: 18, bottom: 44 };
+
+    const state = {
+      classes: [
+        { id: 0, name: "class_a", color: PALETTE[0] },
+        { id: 1, name: "class_b", color: PALETTE[1] },
+        { id: 2, name: "class_c", color: PALETTE[2] },
+        { id: 3, name: "class_d", color: PALETTE[3] },
+      ],
+      activeClassId: 0,
+      mode: "brush",
+      radius: 22,
+      density: 4,
+      xLabel: "x",
+      yLabel: "y",
+      xMin: 0,
+      xMax: 100,
+      yMin: 0,
+      yMax: 100,
+      points: [],      // { x, y, classId }
+      history: [],     // stack of point snapshots for Undo
+      isDrawing: false,
+      pointerPos: null,
+      lastCurvePos: null,
+      hasBackend: false,
+    };
+
+    const canvas = document.getElementById("boardCanvas");
+    const ctx = canvas.getContext("2d");
+    const classListEl = document.getElementById("classList");
+    const csvPreviewEl = document.getElementById("csvPreview");
+    const totalCountEl = document.getElementById("totalCount");
+    const coordsReadoutEl = document.getElementById("coordsReadout");
+    const statusMsgEl = document.getElementById("statusMsg");
+    const saveServerBtn = document.getElementById("saveServerBtn");
+
+    function showStatus(msg, isError = false) {
+      statusMsgEl.style.color = isError ? "#dc2626" : "#16a34a";
+      statusMsgEl.textContent = msg;
+      if (msg) {
+        clearTimeout(showStatus._t);
+        showStatus._t = setTimeout(() => { statusMsgEl.textContent = ""; }, 3000);
+      }
+    }
+
+    function getPlotBox() {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        w: rect.width,
+        h: rect.height,
+        x0: PAD.left,
+        y0: PAD.top,
+        pw: Math.max(10, rect.width - PAD.left - PAD.right),
+        ph: Math.max(10, rect.height - PAD.top - PAD.bottom),
+      };
+    }
+
+    function pixelToData(px, py) {
+      const b = getPlotBox();
+      const nx = (px - b.x0) / b.pw;
+      const ny = 1 - (py - b.y0) / b.ph;
+      return {
+        x: state.xMin + nx * (state.xMax - state.xMin),
+        y: state.yMin + ny * (state.yMax - state.yMin),
+      };
+    }
+
+    function dataToPixel(x, y) {
+      const b = getPlotBox();
+      const nx = (x - state.xMin) / (state.xMax - state.xMin || 1);
+      const ny = (y - state.yMin) / (state.yMax - state.yMin || 1);
+      return {
+        px: b.x0 + nx * b.pw,
+        py: b.y0 + (1 - ny) * b.ph,
+      };
+    }
+
+    function isInsidePlot(px, py) {
+      const b = getPlotBox();
+      return px >= b.x0 && px <= b.x0 + b.pw && py >= b.y0 && py <= b.y0 + b.ph;
+    }
+
+    function getClassById(id) {
+      return state.classes.find(c => c.id === id) || state.classes[0];
+    }
+
+    function escapeCsv(val) {
+      const s = String(val);
+      if (/[",\n\r]/.test(s)) {
+        return `"${s.replace(/"/g, '""')}"`;
+      }
+      return s;
+    }
+
+    function buildCsv(rows = state.points) {
+      const header = [state.xLabel || "x", state.yLabel || "y", "label"].map(escapeCsv).join(",");
+      const lines = [header];
+      for (const p of rows) {
+        const cls = getClassById(p.classId);
+        lines.push([p.x.toFixed(4), p.y.toFixed(4), cls.name].map(escapeCsv).join(","));
+      }
+      return lines.join("\n");
+    }
+
+    function renderClassList() {
+      classListEl.innerHTML = "";
+      const counts = new Map();
+      for (const p of state.points) {
+        counts.set(p.classId, (counts.get(p.classId) || 0) + 1);
+      }
+
+      for (const cls of state.classes) {
+        const row = document.createElement("div");
+        row.className = "class-item" + (cls.id === state.activeClassId ? " active" : "");
+        row.onclick = () => {
+          state.activeClassId = cls.id;
+          renderClassList();
+        };
+
+        const dot = document.createElement("span");
+        dot.className = "swatch";
+        dot.style.background = cls.color;
+
+        const inp = document.createElement("input");
+        inp.className = "class-name-input";
+        inp.value = cls.name;
+        inp.onclick = (e) => {
+          e.stopPropagation();
+          state.activeClassId = cls.id;
+          renderClassList();
+        };
+        inp.oninput = (e) => {
+          cls.name = e.target.value || `class_${cls.id + 1}`;
+          updatePreview();
+        };
+        inp.onchange = () => syncWithBackend();
+
+        const cnt = document.createElement("span");
+        cnt.className = "class-count";
+        cnt.textContent = String(counts.get(cls.id) || 0);
+
+        row.append(dot, inp, cnt);
+        classListEl.appendChild(row);
+      }
+    }
+
+    function updatePreview() {
+      totalCountEl.textContent = `${state.points.length} point${state.points.length === 1 ? "" : "s"}`;
+      const header = [state.xLabel || "x", state.yLabel || "y", "label"].map(escapeCsv).join(",");
+      const tail = state.points.slice(-14).map((p) => {
+        const cls = getClassById(p.classId);
+        return [p.x.toFixed(4), p.y.toFixed(4), cls.name].map(escapeCsv).join(",");
+      });
+      const omitted = state.points.length > 14 ? [`... (${state.points.length - 14} earlier rows)`] : [];
+      csvPreviewEl.textContent = [header, ...omitted, ...tail].join("\n");
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.round(rect.width * dpr));
+      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawBoard();
+    }
+
+    function drawBoard() {
+      const b = getPlotBox();
+      ctx.clearRect(0, 0, b.w, b.h);
+
+      // Grid lines (5 subdivisions)
+      const ticks = 5;
+      ctx.lineWidth = 1;
+      ctx.font = "11px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.fillStyle = "#64748b";
+
+      for (let i = 0; i <= ticks; i++) {
+        const t = i / ticks;
+        // Vertical grid + X ticks
+        const gx = b.x0 + t * b.pw;
+        ctx.strokeStyle = i === 0 || i === ticks ? "#cbd5e1" : "#f1f5f9";
+        ctx.beginPath();
+        ctx.moveTo(gx, b.y0);
+        ctx.lineTo(gx, b.y0 + b.ph);
+        ctx.stroke();
+
+        const xVal = state.xMin + t * (state.xMax - state.xMin);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText(Number(xVal.toFixed(2)).toString(), gx, b.y0 + b.ph + 6);
+
+        // Horizontal grid + Y ticks
+        const gy = b.y0 + (1 - t) * b.ph;
+        ctx.strokeStyle = i === 0 || i === ticks ? "#cbd5e1" : "#f1f5f9";
+        ctx.beginPath();
+        ctx.moveTo(b.x0, gy);
+        ctx.lineTo(b.x0 + b.pw, gy);
+        ctx.stroke();
+
+        const yVal = state.yMin + t * (state.yMax - state.yMin);
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText(Number(yVal.toFixed(2)).toString(), b.x0 - 8, gy);
+      }
+
+      // Plot border
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.25;
+      ctx.strokeRect(b.x0, b.y0, b.pw, b.ph);
+
+      // Axis labels
+      ctx.fillStyle = "#334155";
+      ctx.font = "600 12px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(state.xLabel || "x", b.x0 + b.pw / 2, b.h - 4);
+
+      ctx.save();
+      ctx.translate(14, b.y0 + b.ph / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillText(state.yLabel || "y", 0, 0);
+      ctx.restore();
+
+      // Clip to plot box for points
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(b.x0, b.y0, b.pw, b.ph);
+      ctx.clip();
+
+      for (const p of state.points) {
+        const { px, py } = dataToPixel(p.x, p.y);
+        const cls = getClassById(p.classId);
+        ctx.fillStyle = cls.color;
+        ctx.beginPath();
+        ctx.arc(px, py, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.85)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      // Brush / Eraser cursor ring
+      if (state.pointerPos && isInsidePlot(state.pointerPos.px, state.pointerPos.py) && (state.mode === "brush" || state.mode === "erase")) {
+        ctx.strokeStyle = state.mode === "erase" ? "#dc2626" : getClassById(state.activeClassId).color;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.arc(state.pointerPos.px, state.pointerPos.py, state.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.restore();
+    }
+
+    function pushHistory() {
+      state.history.push(state.points.map(p => ({ ...p })));
+      if (state.history.length > 50) state.history.shift();
+    }
+
+    function addBrushSpray(px, py) {
+      const b = getPlotBox();
+      for (let i = 0; i < state.density; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const r = Math.sqrt(Math.random()) * state.radius;
+        const sx = Math.min(b.x0 + b.pw, Math.max(b.x0, px + Math.cos(angle) * r));
+        const sy = Math.min(b.y0 + b.ph, Math.max(b.y0, py + Math.sin(angle) * r));
+        const d = pixelToData(sx, sy);
+        state.points.push({ x: d.x, y: d.y, classId: state.activeClassId });
+      }
+    }
+
+    function addSinglePoint(px, py) {
+      if (!isInsidePlot(px, py)) return;
+      const d = pixelToData(px, py);
+      state.points.push({ x: d.x, y: d.y, classId: state.activeClassId });
+    }
+
+    function eraseAt(px, py) {
+      const r2 = state.radius * state.radius;
+      state.points = state.points.filter((p) => {
+        const pt = dataToPixel(p.x, p.y);
+        const dx = pt.px - px;
+        const dy = pt.py - py;
+        return dx * dx + dy * dy > r2;
+      });
+    }
+
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { px: e.clientX - rect.left, py: e.clientY - rect.top };
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      const { px, py } = getCanvasCoords(e);
+      if (!isInsidePlot(px, py)) return;
+      canvas.setPointerCapture(e.pointerId);
+      pushHistory();
+      state.isDrawing = true;
+      state.pointerPos = { px, py };
+      state.lastCurvePos = { px, py };
+
+      if (state.mode === "brush") {
+        addBrushSpray(px, py);
+      } else if (state.mode === "point" || state.mode === "curve") {
+        addSinglePoint(px, py);
+      } else if (state.mode === "erase") {
+        eraseAt(px, py);
+      }
+      renderClassList();
+      updatePreview();
+      drawBoard();
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      const { px, py } = getCanvasCoords(e);
+      state.pointerPos = { px, py };
+
+      if (isInsidePlot(px, py)) {
+        const d = pixelToData(px, py);
+        coordsReadoutEl.textContent = `${state.xLabel || "x"}: ${d.x.toFixed(2)} , ${state.yLabel || "y"}: ${d.y.toFixed(2)}`;
+      } else {
+        coordsReadoutEl.textContent = `${state.xLabel || "x"}: — , ${state.yLabel || "y"}: —`;
+      }
+
+      if (state.isDrawing) {
+        if (state.mode === "brush" && isInsidePlot(px, py)) {
+          addBrushSpray(px, py);
+        } else if (state.mode === "curve" && isInsidePlot(px, py)) {
+          const dx = px - state.lastCurvePos.px;
+          const dy = py - state.lastCurvePos.py;
+          if (dx * dx + dy * dy >= 36) {
+            addSinglePoint(px, py);
+            state.lastCurvePos = { px, py };
+          }
+        } else if (state.mode === "erase") {
+          eraseAt(px, py);
+        }
+        renderClassList();
+        updatePreview();
+      }
+      drawBoard();
+    });
+
+    function finishStroke() {
+      if (!state.isDrawing) return;
+      state.isDrawing = false;
+      state.lastCurvePos = null;
+      syncWithBackend();
+    }
+
+    canvas.addEventListener("pointerup", finishStroke);
+    canvas.addEventListener("pointercancel", finishStroke);
+    canvas.addEventListener("pointerleave", () => {
+      state.pointerPos = null;
+      coordsReadoutEl.textContent = `${state.xLabel || "x"}: — , ${state.yLabel || "y"}: —`;
+      drawBoard();
+    });
+
+    document.getElementById("modeButtons").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-mode]");
+      if (!btn) return;
+      state.mode = btn.dataset.mode;
+      for (const b of document.querySelectorAll("#modeButtons button")) {
+        b.classList.toggle("active", b === btn);
+      }
+      drawBoard();
+    });
+
+    document.getElementById("addClassBtn").onclick = () => {
+      const id = state.classes.length ? Math.max(...state.classes.map(c => c.id)) + 1 : 0;
+      const letter = String.fromCharCode(97 + (id % 26));
+      state.classes.push({
+        id,
+        name: `class_${letter}${id >= 26 ? id : ""}`,
+        color: PALETTE[id % PALETTE.length],
+      });
+      state.activeClassId = id;
+      renderClassList();
+    };
+
+    document.getElementById("radiusSlider").oninput = (e) => {
+      state.radius = Number(e.target.value);
+      document.getElementById("radiusVal").textContent = String(state.radius);
+      drawBoard();
+    };
+
+    document.getElementById("densitySlider").oninput = (e) => {
+      state.density = Number(e.target.value);
+      document.getElementById("densityVal").textContent = String(state.density);
+    };
+
+    function bindAxisInput(id, key, isNum) {
+      document.getElementById(id).addEventListener("input", (e) => {
+        if (isNum) {
+          const v = Number(e.target.value);
+          if (!Number.isFinite(v)) return;
+          state[key] = v;
+        } else {
+          state[key] = e.target.value.trim() || key[0];
+        }
+        if (state.xMax <= state.xMin) state.xMax = state.xMin + 1;
+        if (state.yMax <= state.yMin) state.yMax = state.yMin + 1;
+        updatePreview();
+        drawBoard();
+        syncWithBackend();
+      });
+    }
+
+    bindAxisInput("xLabelInput", "xLabel", false);
+    bindAxisInput("yLabelInput", "yLabel", false);
+    bindAxisInput("xMinInput", "xMin", true);
+    bindAxisInput("xMaxInput", "xMax", true);
+    bindAxisInput("yMinInput", "yMin", true);
+    bindAxisInput("yMaxInput", "yMax", true);
+
+    document.getElementById("undoBtn").onclick = () => {
+      if (!state.history.length) return;
+      state.points = state.history.pop();
+      renderClassList();
+      updatePreview();
+      drawBoard();
+      syncWithBackend();
+    };
+
+    document.getElementById("clearBtn").onclick = () => {
+      if (!state.points.length) return;
+      pushHistory();
+      state.points = [];
+      renderClassList();
+      updatePreview();
+      drawBoard();
+      syncWithBackend();
+    };
+
+    document.getElementById("copyCsvBtn").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(buildCsv());
+        showStatus(`Copied ${state.points.length} rows to clipboard.`);
+      } catch {
+        showStatus("Clipboard permission blocked — use Download CSV.", true);
+      }
+    };
+
+    document.getElementById("downloadCsvBtn").onclick = () => {
+      const blob = new Blob([buildCsv()], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "drawn_data.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showStatus(`Downloaded ${state.points.length} rows as drawn_data.csv.`);
+    };
+
+    function getPayload() {
+      return {
+        x_label: state.xLabel || "x",
+        y_label: state.yLabel || "y",
+        points: state.points.map((p) => ({
+          x: Number(p.x.toFixed(6)),
+          y: Number(p.y.toFixed(6)),
+          label: getClassById(p.classId).name,
+        })),
+      };
+    }
+
+    async function syncWithBackend() {
+      if (!state.hasBackend) return;
+      try {
+        await fetch("/api/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(getPayload()),
+        });
+      } catch {
+        // Ignore transient disconnect
+      }
+    }
+
+    saveServerBtn.onclick = async () => {
+      try {
+        const res = await fetch("/api/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(getPayload()),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showStatus(`Saved ${data.count} rows to ${data.path}`);
+        } else {
+          showStatus(data.error || "Failed to save CSV.", true);
+        }
+      } catch {
+        showStatus("Could not reach local Python server.", true);
+      }
+    };
+
+    async function initFromBackend() {
+      if (!window.location.protocol.startsWith("http")) return;
+      try {
+        const res = await fetch("/api/config");
+        if (!res.ok) return;
+        const cfg = await res.json();
+        state.hasBackend = true;
+        saveServerBtn.style.display = "block";
+        if (cfg.x_label) { state.xLabel = cfg.x_label; document.getElementById("xLabelInput").value = cfg.x_label; }
+        if (cfg.y_label) { state.yLabel = cfg.y_label; document.getElementById("yLabelInput").value = cfg.y_label; }
+        if (typeof cfg.x_min === "number") { state.xMin = cfg.x_min; document.getElementById("xMinInput").value = cfg.x_min; }
+        if (typeof cfg.x_max === "number") { state.xMax = cfg.x_max; document.getElementById("xMaxInput").value = cfg.x_max; }
+        if (typeof cfg.y_min === "number") { state.yMin = cfg.y_min; document.getElementById("yMinInput").value = cfg.y_min; }
+        if (typeof cfg.y_max === "number") { state.yMax = cfg.y_max; document.getElementById("yMaxInput").value = cfg.y_max; }
+        updatePreview();
+        drawBoard();
+      } catch {
+        // Standalone file:// or static server mode
+      }
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+    renderClassList();
+    updatePreview();
+    resizeCanvas();
+    initFromBackend();
+  </script>
+</body>
+</html>
